@@ -147,6 +147,12 @@ button.c{cursor:pointer}
 #toast div.err{background:#8a0b52}
 #toast .btn{background:#fff;color:#13242e;border:0}
 #sync{font-size:12px;color:#bfe3ee}
+#modal img{display:block;max-width:100%;max-height:55vh;object-fit:contain;margin:6px auto 0;border:1px solid var(--line);border-radius:10px;background:#fff}
+a.btn{display:inline-flex;align-items:center;text-decoration:none}
+@media(max-width:600px){main{padding:16px 12px 80px}.bar{padding:10px 12px}.logo b{font-size:24px}.logo span{font-size:16px}.h{font-size:26px}
+.head>.row{width:100%}.head>.row .in[type=date]{flex:1;width:auto}.tools>.row{width:100%}.tools>.row .btn{flex:1}
+.grid .nm{min-width:108px;max-width:128px;font-size:13px;padding-right:6px}.grid .c{width:40px;height:40px}#sync{display:none}
+.card{padding:14px}.sp>header{padding:14px}.sp .big{font-size:42px}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -284,6 +290,7 @@ V.today=()=>{
   const none=st.length&&g[''].length===st.length;
   const al=st.map(s=>({s,f:fatigue(s.id,d)})).filter(x=>x.f.lv).sort((a,b)=>b.f.lv-a.f.lv);
   return `<div class="head"><div><p class="mute">ตารางกะประจำวัน</p><h1 class="h">${fLong(d)}</h1></div>${navBar('d')}</div>
+  ${st.length&&!none?'<div class="row"><button class="btn" data-act="exp" data-k="day">ส่งออกรูป / PDF ส่ง LINE</button></div>':''}
   ${me?`<section class="card"><h3>กะของฉัน · ${esc(nm(me))}</h3><div class="strip">${range(d,add(d,6)).map(x=>{const v=sh(me.id,x);return `<div><small class="mute">${WD[dow(x)]} ${pd(x).getDate()}</small><br><span class="c ${v||'E'}" title="${NAME[v]}">${LAB[v]}</span></div>`}).join('')}</div></section>`:''}
   ${!st.length?`<div class="card empty"><h2>ยังไม่มีรายชื่อพนักงาน</h2><p>${canEdit()?'เพิ่มรายชื่อในเมนูพนักงานก่อน':'รอผู้ดูแลเพิ่มรายชื่อ'}</p></div>`:none?`<div class="card empty"><h2>ยังไม่ได้จัดกะของวันนี้</h2><p class="mute">${canEdit()?'ไปที่เมนูตารางกะ แล้วกด “จัดกะอัตโนมัติ”':'รอผู้ดูแลจัดตารางกะ'}</p>${canEdit()?'<button class="btn p" data-act="tab" data-v="roster">ไปจัดตารางกะ</button>':''}</div>`:
   `<div class="shifts">${panel('D','d','กะเช้า · Day',`${c.dayStart}–${c.dayEnd}`,`${c.otDayStart}–${c.otDayEnd}`)}${panel('N','n','กะดึก · Night',`${c.nightStart}–${c.nightEnd}`,`${c.otNightStart}–${c.otNightEnd}`)}</div>
@@ -306,7 +313,7 @@ V.roster=()=>{
   const gap=worked.length?Math.max(...worked.map(x=>x.N))-Math.min(...worked.map(x=>x.N)):0;
   return `<div class="head"><div><p class="mute">ตารางกะ${wkm?'รายสัปดาห์':'รายเดือน'}</p><h1 class="h">${label}</h1></div>
    <div class="row"><div class="seg" role="group" aria-label="มุมมอง"><button data-act="mode" data-m="week" aria-pressed="${wkm}">สัปดาห์</button><button data-act="mode" data-m="month" aria-pressed="${!wkm}">เดือน</button></div><button class="btn" data-act="nav" data-u="${u}" data-n="-1" aria-label="ก่อนหน้า">‹</button><button class="btn" data-act="now">วันนี้</button><button class="btn" data-act="nav" data-u="${u}" data-n="1" aria-label="ถัดไป">›</button></div></div>
-  <div class="row tools"><div class="row">${adm?'<button class="btn p" data-act="auto">จัดกะอัตโนมัติ</button>':''}<button class="btn" data-act="copyR">คัดลอกตาราง</button></div>
+  <div class="row tools"><div class="row">${adm?'<button class="btn p" data-act="auto">จัดกะอัตโนมัติ</button>':''}<button class="btn" data-act="exp" data-k="roster">ส่งออกรูป / PDF</button><button class="btn" data-act="copyR">คัดลอกตาราง</button></div>
    <div class="legend"><span><span class="c D">D</span> กะเช้า ${esc(c.dayStart)}–${esc(c.dayEnd)}</span><span><span class="c N">N</span> กะดึก ${esc(c.nightStart)}–${esc(c.nightEnd)}</span><span><span class="c O">หยุด</span> หยุด</span><span><span class="c L">ลา</span> ลา</span></div></div>
   ${adm?'<p class="note">แตะช่องเพื่อสลับ D → N → หยุด → ลา · บันทึกให้อัตโนมัติ</p>':''}
   ${st.length?`<div class="card scroll" style="padding:8px"><table class="grid"><thead>${head}</thead><tbody>${rows}${foot}</tbody></table></div>`:'<div class="card empty"><p>ยังไม่มีรายชื่อพนักงาน</p></div>'}
@@ -335,7 +342,7 @@ V.ot=()=>{
   return head+`<div class="row tools"><p class="note">${dr.saved&&!S.otDirty?`บันทึกใบโอแล้ว${dr.by?` โดย ${esc(dr.by)}`:''}`:S.otDirty?'มีการแก้ไขที่ยังไม่บันทึก':'ร่าง — ระบบเลือกคนที่ยังไม่เกินเกณฑ์ให้ก่อน ยังไม่ได้บันทึก'} · ทำโอ ${on.length} คน รวม ${tot} ชม.</p>
    ${adm?`<div class="row"><button class="btn" data-act="otSug">เลือกตามคำแนะนำ</button><button class="btn" data-act="otNone">ไม่ทำโอทั้งหมด</button><button class="btn p" data-act="otSave">บันทึกใบโอ</button></div>`:''}</div>
   <section class="card">${grp('D','กะเช้า','var(--day)')}${grp('N','กะดึก','var(--night)')}</section>
-  <section class="card"><div class="row between"><h2>รายชื่อทำโอที ${fShort(d)}</h2><button class="btn sm" data-act="otCopy">คัดลอก</button></div>
+  <section class="card"><div class="row between"><h2>รายชื่อทำโอที ${fShort(d)}</h2><div class="row"><button class="btn sm" data-act="exp" data-k="ot">ส่งออกรูป / PDF</button><button class="btn sm" data-act="otCopy">คัดลอก</button></div></div>
    ${sheet.length?`<table class="tbl stack"><thead><tr><th>รหัส</th><th>ชื่อ - นามสกุล</th><th>ตำแหน่ง</th><th>เริ่ม</th><th>สิ้นสุด</th><th>ชม.</th></tr></thead><tbody>${sheet.map(i=>{const s=S.staff.get(i),it=dr.items[i];return `<tr><td>${esc(i)}</td><td>${esc((s?.title||'')+' '+nm(s))}</td><td>${esc(s?.pos||'-')}</td><td>${esc(dot(it.start))}</td><td>${esc(dot(it.end))}</td><td>${esc(it.hrs)} Hr</td></tr>`}).join('')}</tbody></table>`:'<p class="mute">ยังไม่มีคนทำโอในวันนี้</p>'}</section>
   <section class="card"><h2>โอทีเดือน${fMon(d)} เฉลี่ย ${avg.toFixed(1)} ชม./คน</h2><p class="mute small" style="margin-top:-4px">นับจากใบโอที่บันทึกแล้ว · ใช้ดูว่าใครทำโอมาก/น้อยเกินไป</p>
    <div class="bars">${mo.map(x=>`<div class="b"><span>${esc(nm(x.s))}</span><div class="track"><i style="width:${x.h/mx*100}%;background:${x.h>avg*1.3&&x.h>0?'var(--mag)':'var(--brown)'}"></i></div><span>${x.h} ชม.</span></div>`).join('')}</div></section>`;
@@ -479,6 +486,99 @@ A.otNone=()=>{for(const it of Object.values(S.otDraft.items))it.on=false;S.otDir
 A.otSave=async()=>{const dr=S.otDraft,items={},arr=[];for(const[id,it]of Object.entries(dr.items)){items[id]={on:!!it.on,start:it.start,end:it.end,hrs:Number(it.hrs)||0,shift:it.shift};arr.push({id,...items[id]})}
   if(await call('app_save_ot',{p_date:dr.date,p_items:arr},'บันทึกใบโอแล้ว')){S.ot.set(dr.date,{items,by:S.me.username,at:Date.now()});S.otDirty=false;draw()}};
 A.otCopy=()=>{const dr=S.otDraft;if(!dr)return;const on=Object.keys(dr.items).filter(i=>dr.items[i].on).sort();copy([`OT ${fLong(dr.date)}`,'รหัส\tชื่อ\tนามสกุล\tตำแหน่ง\tเริ่ม\tสิ้นสุด\tชั่วโมง',...on.map(i=>{const s=S.staff.get(i)||{},it=dr.items[i];return [i,(s.title||'')+' '+(s.first||''),s.last||'',s.pos||'',dot(it.start),dot(it.end),it.hrs+' Hr'].join('\t')})].join('\n'))};
+
+/* ---------- export: PNG / PDF ---------- */
+const FF='"IBM Plex Sans Thai","Noto Sans Thai",Tahoma,sans-serif';
+async function fontsReady(){try{await Promise.all(['400','600','700'].map(w=>document.fonts.load(`${w} 16px "IBM Plex Sans Thai"`,'กะเช้าABC123')));await document.fonts.ready}catch{}}
+function canvasOf(W,H){const c=document.createElement('canvas'),k=2;c.width=Math.round(W*k);c.height=Math.round(H*k);const x=c.getContext('2d');x.scale(k,k);x.fillStyle='#fff';x.fillRect(0,0,W,H);x.textBaseline='middle';return{cv:c,x}}
+function T(x,t,X,Y,o={}){x.font=`${o.w||400} ${o.s||14}px ${FF}`;x.fillStyle=o.c||'#13242e';x.textAlign=o.a||'left';if(o.m)x.fillText(String(t??''),X,Y,o.m);else x.fillText(String(t??''),X,Y)}
+function box(x,X,Y,W,H,r,fill,stroke,dash){x.beginPath();if(x.roundRect)x.roundRect(X,Y,W,H,r);else x.rect(X,Y,W,H);if(fill){x.fillStyle=fill;x.fill()}if(stroke){x.setLineDash(dash||[]);x.strokeStyle=stroke;x.lineWidth=1;x.stroke();x.setLineDash([])}}
+function band(x,W,title,sub){x.fillStyle='#13242e';x.fillRect(0,0,W,88);T(x,'NACHI',24,30,{s:26,w:700,c:'#fff'});x.font=`700 26px ${FF}`;const nw=x.measureText('NACHI').width;T(x,'Factory 4',24+nw+10,31,{s:17,w:700,c:'#ffcf3f'});T(x,title,24,63,{s:17,w:600,c:'#fff'});T(x,sub,W-24,63,{s:15,w:600,c:'#bfe3ee',a:'right'})}
+function foot(x,W,H){T(x,`ออกเมื่อ ${new Date().toLocaleString('th-TH',{dateStyle:'medium',timeStyle:'short'})} · โดย ${S.me?.name||S.me?.username||''}`,24,H-18,{s:12,c:'#56666d'})}
+const SC={D:['#ffcf3f','#13242e'],N:['#13242e','#ffffff'],L:['#fde7f2','#b00d68']};
+function cellPaint(x,v,X,Y,W,H){if(SC[v]){box(x,X,Y,W,H,7,SC[v][0]);T(x,LAB[v],X+W/2,Y+H/2+1,{s:13,w:700,c:SC[v][1],a:'center'})}else if(v==='O'){box(x,X+.5,Y+.5,W-1,H-1,7,null,'#b9c0b4',[3,3]);T(x,'หยุด',X+W/2,Y+H/2+1,{s:11,c:'#56666d',a:'center'})}}
+function legend(c){return `D = กะเช้า ${c.dayStart}–${c.dayEnd} (OT ${c.otDayStart}–${c.otDayEnd})     N = กะดึก ${c.nightStart}–${c.nightEnd} (OT ${c.otNightStart}–${c.otNightEnd})`}
+function drawRoster(){
+  const wkm=S.mode==='week',days=wkm?range(monday(S.cur),add(monday(S.cur),6)):range(mFirst(S.cur),mLast(S.cur)),st=active(),c=C();
+  const nW=230,cw=wkm?96:44,tw=50,rh=44,y0=104,hh=46,X=24+nW;
+  const W=X+days.length*cw+tw*3+24,H=y0+hh+rh*st.length+rh+78;
+  const{cv,x}=canvasOf(W,H),label=wkm?`${fShort(days[0])} – ${fmt(days[6],{day:'numeric',month:'short',year:'numeric'})}`:fMon(S.cur);
+  band(x,W,`ตารางกะ Day / Night ${wkm?'รายสัปดาห์':'รายเดือน'}`,label);
+  T(x,'ชื่อ / ตำแหน่ง',24,y0+hh/2,{s:13,w:600,c:'#56666d'});
+  days.forEach((d,i)=>{const cx=X+i*cw+cw/2,off=!c.workDays.includes(dow(d)),col=off?'#9aa39c':'#13242e';T(x,WD[dow(d)],cx,y0+13,{s:12,c:off?'#9aa39c':'#56666d',a:'center'});T(x,wkm?fShort(d):pd(d).getDate(),cx,y0+32,{s:wkm?14:13,w:600,c:col,a:'center'})});
+  ['D','N','หยุด/ลา'].forEach((t,i)=>T(x,t,X+days.length*cw+i*tw+tw/2,y0+hh/2,{s:12,w:600,c:'#56666d',a:'center'}));
+  st.forEach((s,r)=>{const y=y0+hh+r*rh;if(r%2===0){x.fillStyle='#f4f6f0';x.fillRect(16,y,W-32,rh)}
+    T(x,nm(s),24,y+15,{s:14,w:600,m:nW-12});T(x,`${s.id} · ${s.pos||'-'}`,24,y+32,{s:11,c:'#56666d'});
+    let D=0,N=0,O=0;days.forEach((d,i)=>{const v=sh(s.id,d);if(v==='D')D++;else if(v==='N')N++;else if(v)O++;cellPaint(x,v,X+i*cw+3,y+5,cw-6,rh-10)});
+    [D,N,O].forEach((n,i)=>T(x,n,X+days.length*cw+i*tw+tw/2,y+rh/2,{s:14,w:700,a:'center'}))});
+  const yf=y0+hh+st.length*rh;x.strokeStyle='#cfd5c8';x.lineWidth=1;x.beginPath();x.moveTo(16,yf+.5);x.lineTo(W-16,yf+.5);x.stroke();
+  T(x,'รวมต่อวัน',24,yf+rh/2,{s:12,w:600,c:'#56666d'});
+  days.forEach((d,i)=>{let D=0,N=0;st.forEach(s=>{const v=sh(s.id,d);if(v==='D')D++;if(v==='N')N++});T(x,wkm?`D ${D} · N ${N}`:`${D}/${N}`,X+i*cw+cw/2,yf+rh/2,{s:wkm?12:11,c:'#56666d',a:'center'})});
+  T(x,legend(c)+(wkm?'':'     (รวมต่อวัน = D/N)'),24,H-44,{s:12,w:600});foot(x,W,H);
+  return{cv,name:`shift_${wkm?'week':'month'}_${days[0]}`,title:`ตารางกะ ${label}`};
+}
+function drawDay(d){
+  const st=active(),c=C(),g={D:[],N:[],O:[],L:[]};st.forEach(s=>{const v=sh(s.id,d);if(g[v])g[v].push(s)});
+  const ot=S.ot.get(d)?.items||{},W=920,gap=16,col=(W-48-gap)/2,rh=40,n=Math.max(g.D.length,g.N.length,1),y0=104,yl=y0+96;
+  const H=yl+n*rh+100;const{cv,x}=canvasOf(W,H);
+  band(x,W,'กะประจำวัน',fLong(d));
+  [['D','กะเช้า · Day',`${c.dayStart}–${c.dayEnd}`,`OT ${c.otDayStart}–${c.otDayEnd}`],['N','กะดึก · Night',`${c.nightStart}–${c.nightEnd}`,`OT ${c.otNightStart}–${c.otNightEnd}`]].forEach(([k,t,tm,ott],i)=>{
+    const X=24+i*(col+gap),fc=SC[k][1];box(x,X,y0,col,84,12,SC[k][0]);
+    T(x,t,X+16,y0+28,{s:20,w:700,c:fc});T(x,`${tm}  ·  ${ott}`,X+16,y0+60,{s:13,c:fc});T(x,g[k].length,X+col-52,y0+42,{s:34,w:700,c:fc,a:'right'});T(x,'คน',X+col-16,y0+48,{s:14,c:fc,a:'right'});
+    g[k].forEach((s,r)=>{const y=yl+r*rh;if(r%2===0){x.fillStyle='#f4f6f0';x.fillRect(X,y,col,rh)}
+      T(x,nm(s),X+12,y+rh/2,{s:14,w:600,m:col-170});T(x,s.pos||'-',X+col-150,y+rh/2,{s:12,c:'#56666d'});
+      if(ot[s.id]?.on){box(x,X+col-90,y+9,80,22,11,'#fde7f2');T(x,`OT ${dot(ot[s.id].start)}`,X+col-50,y+rh/2+1,{s:11,w:600,c:'#b00d68',a:'center'})}});
+    if(!g[k].length)T(x,'ไม่มีรายชื่อ',X+12,yl+rh/2,{s:13,c:'#56666d'});
+  });
+  const yb=yl+n*rh+18;T(x,`หยุด: ${g.O.map(nm).join(', ')||'-'}`,24,yb+8,{s:13,m:W-48});T(x,`ลา: ${g.L.map(nm).join(', ')||'-'}`,24,yb+32,{s:13,m:W-48});foot(x,W,H);
+  return{cv,name:`shift_day_${d}`,title:`กะประจำวัน ${fShort(d)}`};
+}
+function drawOT(d){
+  const dr=otDraft(d),it=dr.items,ids=Object.keys(it).filter(i=>it[i].on).sort((a,b)=>it[a].shift===it[b].shift?a.localeCompare(b):it[a].shift==='D'?-1:1);
+  const cols=[['รหัส',90],['ชื่อ',200],['นามสกุล',170],['ตำแหน่ง',110],['เริ่ม',80],['สิ้นสุด',80],['ชั่วโมง',80]],tw=cols.reduce((a,c)=>a+c[1],0);
+  const W=48+tw,rh=40,y0=104,yt=y0+40,H=yt+rh*(Math.max(ids.length,1)+1)+64;const{cv,x}=canvasOf(W,H);
+  const tot=ids.reduce((a,i)=>a+(Number(it[i].hrs)||0),0);
+  band(x,W,'รายชื่อทำโอที (OT)',fLong(d));
+  T(x,`ทำโอ ${ids.length} คน · รวม ${tot} ชม.${dr.saved&&!S.otDirty?'':'  (ร่าง ยังไม่บันทึก)'}`,24,y0+16,{s:15,w:700,c:dr.saved&&!S.otDirty?'#13242e':'#b00d68'});
+  let cx=24;x.fillStyle='#13242e';x.fillRect(24,yt,tw,rh);cols.forEach(([t,w])=>{T(x,t,cx+w/2,yt+rh/2,{s:13,w:600,c:'#fff',a:'center'});cx+=w});
+  ids.forEach((id,r)=>{const s=S.staff.get(id)||{},o=it[id],y=yt+rh*(r+1);x.fillStyle=o.shift==='N'?'#e3e6df':'#fff';x.fillRect(24,y,tw,rh);
+    const v=[id,`${s.title||''} ${s.first||''}`.trim(),s.last||'',s.pos||'',dot(o.start),dot(o.end),`${o.hrs} Hr`];cx=24;
+    cols.forEach(([t,w],i)=>{T(x,v[i],i===1||i===2?cx+10:cx+w/2,y+rh/2,{s:14,w:i===1?600:400,a:i===1||i===2?'left':'center',m:w-14});cx+=w})});
+  if(!ids.length)T(x,'ไม่มีรายชื่อทำโอในวันนี้',24+tw/2,yt+rh*1.5,{s:14,c:'#56666d',a:'center'});
+  x.strokeStyle='#9aa39c';x.lineWidth=1;const rows=Math.max(ids.length,1)+1;x.strokeRect(24.5,yt+.5,tw,rh*rows);
+  for(let r=1;r<rows;r++){x.beginPath();x.moveTo(24,yt+rh*r+.5);x.lineTo(24+tw,yt+rh*r+.5);x.stroke()}
+  cx=24;cols.slice(0,-1).forEach(([,w])=>{cx+=w;x.beginPath();x.moveTo(cx+.5,yt);x.lineTo(cx+.5,yt+rh*rows);x.stroke()});
+  T(x,'แถวพื้นเทา = กะดึก',W-24,y0+16,{s:12,c:'#56666d',a:'right'});foot(x,W,H);
+  return{cv,name:`ot_${d}`,title:`รายชื่อทำโอที ${fShort(d)}`};
+}
+function loadPdf(){return window.jspdf?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';s.onload=ok;s.onerror=()=>no(new Error('โหลดตัวสร้าง PDF ไม่สำเร็จ ตรวจสอบอินเทอร์เน็ต'));document.head.append(s)})}
+async function buildExport(kind,ft){
+  await fontsReady();
+  const r=kind==='day'?drawDay(S.cur):kind==='ot'?drawOT(S.cur):drawRoster();
+  const png=await new Promise(res=>r.cv.toBlob(res,'image/png'));const preview=URL.createObjectURL(png);
+  if(ft==='pdf'){await loadPdf();const w=r.cv.width,h=r.cv.height,doc=new window.jspdf.jsPDF({orientation:w>=h?'landscape':'portrait',unit:'mm',format:'a4'});
+    const pw=doc.internal.pageSize.getWidth(),ph=doc.internal.pageSize.getHeight(),m=8,sc=Math.min((pw-2*m)/w,(ph-2*m)/h);
+    doc.addImage(r.cv.toDataURL('image/jpeg',.92),'JPEG',(pw-w*sc)/2,m,w*sc,h*sc);
+    return{file:new File([doc.output('blob')],r.name+'.pdf',{type:'application/pdf'}),preview,title:r.title}}
+  return{file:new File([png],r.name+'.png',{type:'image/png'}),preview,title:r.title};
+}
+A.exp=b=>{const k=b.dataset.k||({today:'day',ot:'ot'}[S.view]||'roster'),wk=monday(S.cur);
+  modal(`<form id="expF"><h2>ส่งออกเป็นไฟล์</h2>
+   <fieldset><legend>เนื้อหา</legend>
+    <label class="ck"><input type="radio" name="k" value="day" ${k==='day'?'checked':''}> กะประจำวัน ${fShort(S.cur)}</label>
+    <label class="ck"><input type="radio" name="k" value="roster" ${k==='roster'?'checked':''}> ตารางกะ${S.mode==='week'?` สัปดาห์ ${fShort(wk)} – ${fShort(add(wk,6))}`:`ทั้งเดือน${fMon(S.cur)}`}</label>
+    <label class="ck"><input type="radio" name="k" value="ot" ${k==='ot'?'checked':''}> รายชื่อทำโอที ${fShort(S.cur)}</label></fieldset>
+   <fieldset><legend>รูปแบบไฟล์</legend><label class="ck"><input type="radio" name="f" value="png" checked> รูปภาพ (PNG)</label><label class="ck"><input type="radio" name="f" value="pdf"> PDF</label></fieldset>
+   <p class="mute small" style="margin:0">รูปภาพเหมาะกับส่งในกลุ่ม LINE ให้เปิดดูบนมือถือ · PDF เหมาะกับพิมพ์หรือเก็บเป็นเอกสาร${S.view!=='roster'?' · ตารางกะใช้มุมมองสัปดาห์/เดือนที่เลือกไว้ในหน้าตารางกะ':''}</p>
+   <div class="row end"><button type="button" class="btn" data-act="close">ยกเลิก</button><button class="btn p">สร้างไฟล์</button></div></form>`)};
+F.expF=async f=>{const fd=new FormData(f),btn=f.querySelector('.btn.p');btn.disabled=true;btn.textContent='กำลังสร้าง…';
+  try{const r=await buildExport(fd.get('k'),fd.get('f'));if(S.expUrl)URL.revokeObjectURL(S.expUrl);S.exp=r;S.expUrl=URL.createObjectURL(r.file);
+    const can=!!(navigator.canShare&&navigator.canShare({files:[r.file]}));
+    modal(`<h2>ไฟล์พร้อมส่งแล้ว</h2><p class="mute small" style="margin:0">${esc(r.file.name)} · ${Math.max(1,Math.round(r.file.size/1024))} KB</p><img src="${r.preview}" alt="ตัวอย่าง ${esc(r.title)}">
+     <div class="row end" style="margin-top:12px"><button type="button" class="btn" data-act="close">ปิด</button><a class="btn" href="${S.expUrl}" download="${esc(r.file.name)}">ดาวน์โหลด</a>${can?'<button type="button" class="btn p" data-act="share">แชร์ไป LINE</button>':''}</div>
+     <p class="note" style="margin-top:10px">${can?'กด “แชร์ไป LINE” แล้วเลือกแอป LINE → เลือกกลุ่มหรือแชทที่จะส่ง':'อุปกรณ์นี้แชร์ไฟล์ตรงไม่ได้ — กดดาวน์โหลด แล้วส่งไฟล์ในแอป LINE (บนมือถือกดค้างที่รูปเพื่อบันทึกลงเครื่องได้)'}</p>`)}
+  catch(e){toast('สร้างไฟล์ไม่สำเร็จ: '+(e?.message||e),1);closeModal()}};
+A.share=async()=>{if(!S.exp)return;try{await navigator.share({files:[S.exp.file],title:S.exp.title})}catch(e){if(e?.name!=='AbortError')toast('แชร์ไม่สำเร็จ — ลองกดดาวน์โหลดแทน',1)}};
 
 A.stEdit=b=>{S.editStaff=b.dataset.id;draw();scrollTo(0,0)};
 A.stCancel=()=>{S.editStaff=null;draw()};
