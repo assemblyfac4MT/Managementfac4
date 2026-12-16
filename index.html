@@ -192,6 +192,7 @@ const active=()=>staffList().filter(s=>s.active!==false);
 const nm=s=>s?`${s.first||''} ${s.last||''}`.trim():'(ไม่พบรายชื่อ)';
 const sh=(id,d)=>S.months.get(d.slice(0,7))?.[d]?.[id]||'';
 const isAdmin=()=>S.me?.role==='admin';
+const canEdit=()=>!!S.me;
 const myStaff=()=>S.me?.staff_id?S.staff.get(S.me.staff_id):null;
 
 function otSum(id,a,b,ex){let t=0;for(const[d,doc]of S.ot){if(d<a||d>b||d===ex)continue;const it=doc.items?.[id];if(it?.on)t+=Number(it.hrs)||0}return t}
@@ -211,7 +212,7 @@ function fatigue(id,ref,ex){
 
 /* ---------- Supabase ---------- */
 const ls={get(){try{return localStorage.getItem(TK)}catch{return null}},set(v){try{v?localStorage.setItem(TK,v):localStorage.removeItem(TK)}catch{}}};
-const ERR={AUTH:'หมดเวลาเข้าสู่ระบบ กรุณาเข้าสู่ระบบใหม่',FORBIDDEN:'ต้องเป็น Admin จึงทำรายการนี้ได้',DUPLICATE:'มีข้อมูลนี้อยู่แล้ว',WEAK_PASSWORD:'รหัสผ่านต้องมีอย่างน้อย 6 ตัว',WRONG_PASSWORD:'รหัสผ่านเดิมไม่ถูกต้อง',SELF:'แก้สิทธิ์หรือลบบัญชีของตัวเองไม่ได้',BAD_USERNAME:'ชื่อผู้ใช้ 3–30 ตัว ใช้ a-z 0-9 . _ -',BAD_ID:'รหัสพนักงานใช้ได้เฉพาะ A-Z 0-9 _ -',ALREADY_SETUP:'ระบบตั้งค่าผู้ดูแลไปแล้ว กรุณาเข้าสู่ระบบ',NOT_FOUND:'ไม่พบข้อมูล'};
+const ERR={AUTH:'หมดเวลาเข้าสู่ระบบ กรุณาเข้าสู่ระบบใหม่',FORBIDDEN:'เฉพาะ Admin เท่านั้นที่จัดการบัญชีผู้ใช้ได้',DUPLICATE:'มีข้อมูลนี้อยู่แล้ว',WEAK_PASSWORD:'รหัสผ่านต้องมีอย่างน้อย 6 ตัว',WRONG_PASSWORD:'รหัสผ่านเดิมไม่ถูกต้อง',SELF:'แก้สิทธิ์หรือลบบัญชีของตัวเองไม่ได้',BAD_USERNAME:'ชื่อผู้ใช้ 3–30 ตัว ใช้ a-z 0-9 . _ -',BAD_ID:'รหัสพนักงานใช้ได้เฉพาะ A-Z 0-9 _ -',ALREADY_SETUP:'ระบบตั้งค่าผู้ดูแลไปแล้ว กรุณาเข้าสู่ระบบ',NOT_FOUND:'ไม่พบข้อมูล'};
 const code=e=>{const m=String(e?.message||'');return Object.keys(ERR).find(k=>m.includes(k))||''};
 const errMsg=e=>ERR[code(e)]||(/fetch|network/i.test(String(e?.message))?'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ตรวจสอบอินเทอร์เน็ต':'เกิดข้อผิดพลาด: '+(e?.message||e));
 async function rpc(fn,args={}){const{data,error}=await S.sb.rpc(fn,args);if(error)throw error;return data}
@@ -284,7 +285,7 @@ V.today=()=>{
   const al=st.map(s=>({s,f:fatigue(s.id,d)})).filter(x=>x.f.lv).sort((a,b)=>b.f.lv-a.f.lv);
   return `<div class="head"><div><p class="mute">ตารางกะประจำวัน</p><h1 class="h">${fLong(d)}</h1></div>${navBar('d')}</div>
   ${me?`<section class="card"><h3>กะของฉัน · ${esc(nm(me))}</h3><div class="strip">${range(d,add(d,6)).map(x=>{const v=sh(me.id,x);return `<div><small class="mute">${WD[dow(x)]} ${pd(x).getDate()}</small><br><span class="c ${v||'E'}" title="${NAME[v]}">${LAB[v]}</span></div>`}).join('')}</div></section>`:''}
-  ${!st.length?`<div class="card empty"><h2>ยังไม่มีรายชื่อพนักงาน</h2><p>${isAdmin()?'เพิ่มรายชื่อในเมนูพนักงานก่อน':'รอผู้ดูแลเพิ่มรายชื่อ'}</p></div>`:none?`<div class="card empty"><h2>ยังไม่ได้จัดกะของวันนี้</h2><p class="mute">${isAdmin()?'ไปที่เมนูตารางกะ แล้วกด “จัดกะอัตโนมัติ”':'รอผู้ดูแลจัดตารางกะ'}</p>${isAdmin()?'<button class="btn p" data-act="tab" data-v="roster">ไปจัดตารางกะ</button>':''}</div>`:
+  ${!st.length?`<div class="card empty"><h2>ยังไม่มีรายชื่อพนักงาน</h2><p>${canEdit()?'เพิ่มรายชื่อในเมนูพนักงานก่อน':'รอผู้ดูแลเพิ่มรายชื่อ'}</p></div>`:none?`<div class="card empty"><h2>ยังไม่ได้จัดกะของวันนี้</h2><p class="mute">${canEdit()?'ไปที่เมนูตารางกะ แล้วกด “จัดกะอัตโนมัติ”':'รอผู้ดูแลจัดตารางกะ'}</p>${canEdit()?'<button class="btn p" data-act="tab" data-v="roster">ไปจัดตารางกะ</button>':''}</div>`:
   `<div class="shifts">${panel('D','d','กะเช้า · Day',`${c.dayStart}–${c.dayEnd}`,`${c.otDayStart}–${c.otDayEnd}`)}${panel('N','n','กะดึก · Night',`${c.nightStart}–${c.nightEnd}`,`${c.otNightStart}–${c.otNightEnd}`)}</div>
   <section class="card"><h2>หยุด / ลา</h2><p style="margin:0"><b>หยุด:</b> ${g.O.map(s=>esc(nm(s))).join(', ')||'-'}<br><b>ลา:</b> ${g.L.map(s=>esc(nm(s))).join(', ')||'-'}${g[''].length?`<br><b>ยังไม่จัด:</b> ${g[''].map(s=>esc(nm(s))).join(', ')}`:''}</p></section>`}
   ${st.length?`<section class="card"><div class="row between"><h2>${al.length?`แจ้งเตือนสัปดาห์นี้ ${al.length} คน`:'สัปดาห์นี้ทุกคนอยู่ในเกณฑ์ปกติ'}</h2><button class="btn sm" data-act="tab" data-v="rest">ดูทั้งหมด</button></div>
@@ -293,7 +294,7 @@ V.today=()=>{
 
 V.roster=()=>{
   const wkm=S.mode==='week',days=wkm?range(monday(S.cur),add(monday(S.cur),6)):range(mFirst(S.cur),mLast(S.cur));S.rDays=days;
-  const st=active(),adm=isAdmin(),me=myStaff(),td=today(),c=C(),u=wkm?'w':'m';
+  const st=active(),adm=canEdit(),me=myStaff(),td=today(),c=C(),u=wkm?'w':'m';
   const label=wkm?`${fShort(days[0])} – ${fmt(days[6],{day:'numeric',month:'short',year:'numeric'})}`:fMon(S.cur);
   const cnt=st.map(s=>{const r={D:0,N:0,O:0,L:0,'':0};days.forEach(d=>r[sh(s.id,d)]++);return{s,r}});
   const head=`<tr><th class="nm">ชื่อ / ตำแหน่ง</th>${days.map(d=>`<th class="${c.workDays.includes(dow(d))?'':'off'} ${d===td?'td':''}"><small>${WD[dow(d)]}</small><br>${pd(d).getDate()}</th>`).join('')}<th>D</th><th>N</th><th>หยุด<br>ลา</th></tr>`;
@@ -322,7 +323,7 @@ function otDraft(d){
   S.otDraft={date:d,items,saved:!!saved,by:saved?.by,at:saved?.at};S.otDirty=false;return S.otDraft;
 }
 V.ot=()=>{
-  const d=S.cur,adm=isAdmin(),L=lim(),dr=otDraft(d),ids=Object.keys(dr.items);
+  const d=S.cur,adm=canEdit(),L=lim(),dr=otDraft(d),ids=Object.keys(dr.items);
   const head=`<div class="head"><div><p class="mute">ใบรายชื่อทำโอที</p><h1 class="h">${fLong(d)}</h1></div>${navBar('d')}</div>`;
   if(!ids.length)return head+`<div class="card empty"><h2>ยังไม่มีคนเข้ากะวันนี้</h2><p class="mute">จัดตารางกะของวันนี้ก่อน แล้วจึงออกใบโอที</p></div>`;
   const on=ids.filter(i=>dr.items[i].on),tot=on.reduce((a,i)=>a+(Number(dr.items[i].hrs)||0),0);
@@ -375,7 +376,7 @@ V.users=()=>{
    <label class="f">ชื่อผู้ใช้ (a-z, 0-9, . _ -)<input class="in" name="u" required autocapitalize="none" autocomplete="off"></label>
    <label class="f">ชื่อที่แสดง<input class="in" name="name" required></label>
    <label class="f">รหัสผ่าน (อย่างน้อย 6 ตัว)<input class="in" name="pw" type="text" required minlength="6" autocomplete="off"></label>
-   <label class="f">สิทธิ์<select class="in" name="role"><option value="user">ผู้ใช้ (ดูอย่างเดียว)</option><option value="admin">Admin (จัดการทั้งหมด)</option></select></label>
+   <label class="f">สิทธิ์<select class="in" name="role"><option value="user">ผู้ใช้ (ทำได้ทุกอย่าง ยกเว้นจัดการบัญชี)</option><option value="admin">Admin (จัดการบัญชีผู้ใช้ได้ด้วย)</option></select></label>
    <label class="f">ผูกกับพนักงาน<select class="in" name="sid">${staffOpts('')}</select></label></div>
    <div class="row end"><button class="btn p">สร้างบัญชี</button></div></form>
   <section class="card"><table class="tbl stack"><thead><tr><th>ชื่อผู้ใช้</th><th>ชื่อที่แสดง</th><th>สิทธิ์</th><th>พนักงาน</th><th></th></tr></thead><tbody>${list.map(a=>`<tr><td><b>${esc(a.username)}</b>${a.username===S.me.username?' <small class="mute">(คุณ)</small>':''}</td><td>${esc(a.name||'')}</td><td>${a.role==='admin'?'<span class="chip ot">Admin</span>':'<span class="chip">ผู้ใช้</span>'}</td><td>${a.staff_id?esc(nm(S.staff.get(a.staff_id))):'-'}</td><td class="act"><button class="btn sm" data-act="uEdit" data-u="${esc(a.username)}">แก้ไข/ตั้งรหัส</button> <button class="btn sm" data-act="uDel" data-u="${esc(a.username)}" ${a.username===S.me.username?'disabled':''}>ลบ</button></td></tr>`).join('')}</tbody></table></section>`;
@@ -389,7 +390,7 @@ V.config=()=>{
    <label class="f">รหัสผ่านใหม่ (อย่างน้อย 6 ตัว)<input class="in" type="password" name="pw" required minlength="6" autocomplete="new-password"></label>
    <label class="f">ยืนยันรหัสผ่านใหม่<input class="in" type="password" name="pw2" required minlength="6" autocomplete="new-password"></label></div>
    <div class="row end"><button class="btn p">เปลี่ยนรหัสผ่าน</button></div></form>
-  ${isAdmin()?`<form id="cfgF" class="card"><h2>เวลากะ โอที และเกณฑ์พักผ่อน</h2>
+  ${canEdit()?`<form id="cfgF" class="card"><h2>เวลากะ โอที และเกณฑ์พักผ่อน</h2>
    <div class="form">${t('dayStart','กะเช้า เริ่ม')}${t('dayEnd','กะเช้า เลิก')}${t('nightStart','กะดึก เริ่ม')}${t('nightEnd','กะดึก เลิก')}</div>
    <div class="form">${t('otDayStart','โอกะเช้า เริ่ม')}${t('otDayEnd','โอกะเช้า สิ้นสุด')}${t('otNightStart','โอกะดึก เริ่ม')}${t('otNightEnd','โอกะดึก สิ้นสุด')}</div>
    <fieldset><legend>วันทำงาน (ค่าเริ่มต้นของการจัดกะอัตโนมัติ)</legend><div class="row">${[1,2,3,4,5,6,0].map(i=>`<label class="ck"><input type="checkbox" name="wd" value="${i}" ${c.workDays.includes(i)?'checked':''}> ${WDL[i]}</label>`).join('')}</div></fieldset>
@@ -404,7 +405,7 @@ function draw(){
   if(S.noLib){app.innerHTML='<div class="card empty"><h2>โหลดไลบรารีไม่สำเร็จ</h2><p>ตรวจสอบอินเทอร์เน็ต แล้วรีเฟรชหน้านี้</p></div>';return}
   if(!S.ready){app.innerHTML=`<div class="card empty"><p>${S.offline?'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ — ตรวจสอบอินเทอร์เน็ต หรือค่า SUPABASE_URL / KEY และว่ารัน setup.sql แล้ว':'กำลังโหลดข้อมูล…'}</p>${S.offline?'<button class="btn" data-act="reload">ลองใหม่</button>':''}</div>`;return}
   if(!S.token||!S.me){who.innerHTML='';tabs.innerHTML='';app.innerHTML=vAuth();return}
-  const T=[['today','วันนี้'],['roster','ตารางกะ'],['ot','โอที'],['rest','พักผ่อน'],['staff','พนักงาน',1],['users','ผู้ใช้',1],['config','ตั้งค่า']].filter(t=>!t[2]||isAdmin());
+  const T=[['today','วันนี้'],['roster','ตารางกะ'],['ot','โอที'],['rest','พักผ่อน'],['staff','พนักงาน'],['users','ผู้ใช้',1],['config','ตั้งค่า']].filter(t=>!t[2]||isAdmin());
   if(!T.some(t=>t[0]===S.view))S.view='today';
   who.innerHTML=`<span id="sync">${S.loading?'กำลังซิงก์…':S.syncAt?'อัปเดต '+hhmm(S.syncAt):''}</span><button class="btn sm ghost" data-act="refresh" aria-label="รีเฟรชข้อมูล">↻</button><span>${esc(S.me.name||S.me.username)}</span><span class="chip">${S.me.role==='admin'?'Admin':'ผู้ใช้'}</span><button class="btn sm ghost" data-act="logout">ออกจากระบบ</button>`;
   tabs.innerHTML=T.map(t=>`<button data-act="tab" data-v="${t[0]}" ${t[0]===S.view?'aria-current="page"':''}>${t[1]}</button>`).join('');
@@ -491,7 +492,7 @@ F.userF=async f=>{const fd=new FormData(f),u=String(fd.get('u')).trim().toLowerC
 A.uEdit=b=>{const a=S.users.find(x=>x.username===b.dataset.u);if(!a)return;const self=a.username===S.me.username;
   modal(`<form id="uEditF"><h2>แก้ไขบัญชี ${esc(a.username)}</h2><input type="hidden" name="u" value="${esc(a.username)}">
    <label class="f">ชื่อที่แสดง<input class="in" name="name" required value="${esc(a.name||'')}"></label>
-   <label class="f">สิทธิ์<select class="in" name="role" ${self?'disabled':''}><option value="user">ผู้ใช้ (ดูอย่างเดียว)</option><option value="admin" ${a.role==='admin'?'selected':''}>Admin (จัดการทั้งหมด)</option></select></label>
+   <label class="f">สิทธิ์<select class="in" name="role" ${self?'disabled':''}><option value="user">ผู้ใช้ (ทำได้ทุกอย่าง ยกเว้นจัดการบัญชี)</option><option value="admin" ${a.role==='admin'?'selected':''}>Admin (จัดการบัญชีผู้ใช้ได้ด้วย)</option></select></label>
    <label class="f">ผูกกับพนักงาน<select class="in" name="sid">${staffOpts(a.staff_id)}</select></label>
    <label class="f">ตั้งรหัสผ่านใหม่ (เว้นว่างถ้าไม่เปลี่ยน)<input class="in" name="pw" type="text" minlength="6" autocomplete="off"></label>
    <div class="row end"><button type="button" class="btn" data-act="close">ยกเลิก</button><button class="btn p">บันทึก</button></div></form>`)};
@@ -521,7 +522,7 @@ F.setupF=async f=>{const fd=new FormData(f),pw=String(fd.get('pw')),err=$('#aerr
 
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.tagName==='INPUT'||b.tagName==='SELECT'||b.disabled)return;const f=A[b.dataset.act];if(f){if(b.tagName!=='DIV')e.preventDefault();f(b,e)}});
 document.addEventListener('change',e=>{const t=e.target;if(t.dataset?.act&&CH[t.dataset.act])CH[t.dataset.act](t)});
-document.addEventListener('submit',e=>{e.preventDefault();const f=F[e.target.id];if(f)f(e.target)});
+document.addEventListener('submit',e=>{e.preventDefault();const f=F[e.target.getAttribute('id')];if(f)f(e.target)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#modal').innerHTML)closeModal()});
 document.addEventListener('focusout',()=>setTimeout(()=>{if(S.dirty&&!typing()&&!$('#modal').innerHTML)draw()},60));
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-S.syncAt>15000)load()});
